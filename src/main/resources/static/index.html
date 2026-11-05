@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartCity Hub - Service Requests</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <h1>SmartCity Hub</h1>
+        <p>Service Request Management</p>
+    </header>
+
+    <main>
+        <div id="message" class="message" role="status" aria-live="polite"></div>
+
+        <section class="card">
+            <h2>Citizen</h2>
+
+            <h3>Submit a service request</h3>
+            <form id="submit-request-form">
+                <label for="citizen-id">Citizen ID</label>
+                <input id="citizen-id" name="citizenId" type="text" required>
+
+                <label for="issue-type">Issue type</label>
+                <input id="issue-type" name="issueType" type="text"
+                       placeholder="Example: Pothole" required>
+
+                <label for="description">Description</label>
+                <textarea id="description" name="description" rows="4" required></textarea>
+
+                <button type="submit">Submit request</button>
+            </form>
+
+            <h3>Track a service request</h3>
+            <form id="track-request-form" class="inline-form">
+                <label for="track-request-id">Request ID</label>
+                <input id="track-request-id" type="number" min="1" required>
+                <button type="submit">Track request</button>
+            </form>
+            <div id="tracked-request" class="request-details"></div>
+        </section>
+
+        <section class="card">
+            <div class="section-heading">
+                <div>
+                    <h2>City Administrator</h2>
+                    <p>View requests and assign each one to a department.</p>
+                </div>
+                <button id="refresh-requests" type="button">Refresh requests</button>
+            </div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Citizen</th>
+                            <th>Issue</th>
+                            <th>Description</th>
+                            <th>Status</th>
+                            <th>Department</th>
+                            <th>Assign</th>
+                        </tr>
+                    </thead>
+                    <tbody id="requests-table-body">
+                        <tr>
+                            <td colspan="7">Click “Refresh requests” to load service requests.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>Department Manager</h2>
+            <p>Update the status of a service request.</p>
+            <form id="status-form" class="inline-form">
+                <label for="status-request-id">Request ID</label>
+                <input id="status-request-id" type="number" min="1" required>
+
+                <label for="status">New status</label>
+                <select id="status" required>
+                    <option value="SUBMITTED">Submitted</option>
+                    <option value="IN_PROGRESS">In progress</option>
+                    <option value="RESOLVED">Resolved</option>
+                    <option value="CLOSED">Closed</option>
+                </select>
+
+                <button type="submit">Update status</button>
+            </form>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>

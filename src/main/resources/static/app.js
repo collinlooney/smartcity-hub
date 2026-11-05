@@ -1,0 +1,193 @@
+const apiUrl = "/api/service-requests";
+const messageElement = document.querySelector("#message");
+
+function showMessage(text, type) {
+    messageElement.textContent = text;
+    messageElement.className = `message ${type}`;
+}
+
+async function getErrorMessage(response) {
+    const responseText = await response.text();
+
+    if (!responseText) {
+        return `Request failed (${response.status}).`;
+    }
+
+    try {
+        const error = JSON.parse(responseText);
+        return error.message || `Request failed (${response.status}).`;
+    } catch (error) {
+        return responseText;
+    }
+}
+
+async function sendRequest(url, options) {
+    const response = await fetch(url, options);
+
+    if (!response.ok) {
+        throw new Error(await getErrorMessage(response));
+    }
+
+    return response.json();
+}
+
+function requestDetails(request) {
+    const details = document.createDocumentFragment();
+    const fields = [
+        ["Request ID", request.requestId],
+        ["Issue", request.issueType],
+        ["Description", request.description],
+        ["Status", request.status],
+        ["Assigned department", request.assignedDepartment || "Not assigned"]
+    ];
+
+    fields.forEach(([label, value]) => {
+        const paragraph = document.createElement("p");
+        const labelElement = document.createElement("strong");
+        labelElement.textContent = `${label}: `;
+        paragraph.append(labelElement, document.createTextNode(value));
+        details.appendChild(paragraph);
+    });
+
+    return details;
+}
+
+document.querySelector("#submit-request-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const form = event.target;
+    const request = {
+        citizenId: form.citizenId.value.trim(),
+        issueType: form.issueType.value.trim(),
+        description: form.description.value.trim()
+    };
+
+    try {
+        const createdRequest = await sendRequest(apiUrl, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(request)
+        });
+        form.reset();
+        showMessage(`Request ${createdRequest.requestId} submitted successfully.`, "success");
+    } catch (error) {
+        showMessage(error.message, "error");
+    }
+});
+
+document.querySelector("#track-request-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const requestId = document.querySelector("#track-request-id").value;
+    const trackedRequestElement = document.querySelector("#tracked-request");
+
+    try {
+        const request = await sendRequest(`${apiUrl}/${requestId}`, {method: "GET"});
+        trackedRequestElement.replaceChildren(requestDetails(request));
+        showMessage(`Request ${requestId} loaded.`, "success");
+    } catch (error) {
+        trackedRequestElement.textContent = "";
+        showMessage(error.message, "error");
+    }
+});
+
+async function loadRequests() {
+    const tableBody = document.querySelector("#requests-table-body");
+    showTableMessage(tableBody, "Loading...");
+
+    try {
+        const requests = await sendRequest(apiUrl, {method: "GET"});
+        tableBody.replaceChildren();
+
+        if (requests.length === 0) {
+            showTableMessage(tableBody, "No service requests found.");
+            return;
+        }
+
+        requests.forEach((request) => {
+            const row = document.createElement("tr");
+            const values = [
+                request.requestId,
+                request.citizenId,
+                request.issueType,
+                request.description,
+                request.status,
+                request.assignedDepartment || "Not assigned"
+            ];
+
+            values.forEach((value) => {
+                const cell = document.createElement("td");
+                cell.textContent = value;
+                row.appendChild(cell);
+            });
+
+            const assignCell = document.createElement("td");
+            const departmentInput = document.createElement("input");
+            departmentInput.type = "text";
+            departmentInput.setAttribute(
+                "aria-label",
+                `Department for request ${request.requestId}`
+            );
+            departmentInput.placeholder = "Department";
+
+            const assignButton = document.createElement("button");
+            assignButton.type = "button";
+            assignButton.textContent = "Assign";
+            assignCell.append(departmentInput, assignButton);
+            row.appendChild(assignCell);
+
+            assignButton.addEventListener("click", async () => {
+                const department = departmentInput.value.trim();
+
+                if (!department) {
+                    showMessage("Enter a department before assigning the request.", "error");
+                    return;
+                }
+
+                try {
+                    await sendRequest(
+                        `${apiUrl}/${request.requestId}/department?department=${encodeURIComponent(department)}`,
+                        {method: "PUT"}
+                    );
+                    showMessage(`Request ${request.requestId} assigned to ${department}.`, "success");
+                    await loadRequests();
+                } catch (error) {
+                    showMessage(error.message, "error");
+                }
+            });
+
+            tableBody.appendChild(row);
+        });
+    } catch (error) {
+        showTableMessage(tableBody, "Unable to load requests.");
+        showMessage(error.message, "error");
+    }
+}
+
+function showTableMessage(tableBody, message) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 7;
+    cell.textContent = message;
+    row.appendChild(cell);
+    tableBody.replaceChildren(row);
+}
+
+document.querySelector("#refresh-requests").addEventListener("click", loadRequests);
+
+document.querySelector("#status-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const requestId = document.querySelector("#status-request-id").value;
+    const status = document.querySelector("#status").value;
+
+    try {
+        await sendRequest(
+            `${apiUrl}/${requestId}/status?status=${encodeURIComponent(status)}`,
+            {method: "PUT"}
+        );
+        showMessage(`Request ${requestId} status updated to ${status}.`, "success");
+    } catch (error) {
+        showMessage(error.message, "error");
+    }
+});

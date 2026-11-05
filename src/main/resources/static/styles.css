@@ -1,0 +1,187 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    color: #233142;
+    background: #f3f6f8;
+    font-family: Arial, sans-serif;
+    line-height: 1.5;
+}
+
+header {
+    padding: 2rem 1rem;
+    color: white;
+    text-align: center;
+    background: #24527a;
+}
+
+header h1,
+header p {
+    margin: 0;
+}
+
+header p {
+    margin-top: 0.35rem;
+}
+
+main {
+    width: min(1200px, 94%);
+    margin: 1.5rem auto 3rem;
+}
+
+.card {
+    margin-bottom: 1.5rem;
+    padding: 1.5rem;
+    background: white;
+    border: 1px solid #dce3e8;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 8%);
+}
+
+h2 {
+    margin-top: 0;
+    color: #24527a;
+}
+
+h3 {
+    margin: 1.5rem 0 0.75rem;
+}
+
+label {
+    display: block;
+    margin-top: 0.8rem;
+    font-weight: bold;
+}
+
+input,
+textarea,
+select {
+    width: 100%;
+    max-width: 500px;
+    padding: 0.6rem;
+    border: 1px solid #aebcc7;
+    border-radius: 4px;
+    font: inherit;
+}
+
+textarea {
+    resize: vertical;
+}
+
+button {
+    margin-top: 1rem;
+    padding: 0.65rem 1rem;
+    color: white;
+    background: #24527a;
+    border: 0;
+    border-radius: 4px;
+    cursor: pointer;
+    font: inherit;
+}
+
+button:hover {
+    background: #193b59;
+}
+
+.inline-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.75rem;
+}
+
+.inline-form label {
+    margin-top: 0;
+}
+
+.inline-form input,
+.inline-form select {
+    width: auto;
+}
+
+.inline-form button {
+    margin-top: 0;
+}
+
+.section-heading {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.section-heading p {
+    margin-top: -0.5rem;
+}
+
+.table-container {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    margin-top: 1rem;
+    border-collapse: collapse;
+}
+
+th,
+td {
+    padding: 0.65rem;
+    border: 1px solid #dce3e8;
+    text-align: left;
+    vertical-align: top;
+}
+
+th {
+    color: white;
+    background: #24527a;
+}
+
+td input {
+    min-width: 130px;
+}
+
+td button {
+    margin-top: 0;
+}
+
+.message {
+    min-height: 1.5rem;
+    margin-bottom: 1rem;
+    padding: 0.7rem 1rem;
+    border-radius: 4px;
+}
+
+.message:empty {
+    display: none;
+}
+
+.message.success {
+    color: #155724;
+    background: #d4edda;
+}
+
+.message.error {
+    color: #721c24;
+    background: #f8d7da;
+}
+
+.request-details {
+    margin-top: 1rem;
+}
+
+.request-details p {
+    margin: 0.3rem 0;
+}
+
+@media (max-width: 650px) {
+    .section-heading {
+        display: block;
+    }
+
+    .section-heading button {
+        margin-top: 0;
+    }
+}
