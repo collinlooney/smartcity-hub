@@ -12,9 +12,12 @@ import org.springframework.web.server.ResponseStatusException;
 public class CommunityEventService {
 
     private final CommunityEventRepository repository;
+    private final EventRegistrationRepository registrationRepository;
 
-    public CommunityEventService(CommunityEventRepository repository) {
+    public CommunityEventService(CommunityEventRepository repository,
+            EventRegistrationRepository registrationRepository) {
         this.repository = repository;
+        this.registrationRepository = registrationRepository;
     }
 
     public List<CommunityEvent> findEvents(String category, LocalDate date,
@@ -49,5 +52,54 @@ public class CommunityEventService {
         return repository.findById(eventId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Community event not found: " + eventId));
+    }
+
+    public CommunityEvent createEvent(CommunityEvent request) {
+        validateEvent(request);
+
+        CommunityEvent event = new CommunityEventBuilder()
+                .setEventName(request.getEventName().trim())
+                .setCategory(request.getCategory().trim())
+                .setDate(request.getDate())
+                .setLocation(request.getLocation().trim())
+                .setFree(request.isFree())
+                .setPopularity(request.getPopularity())
+                .build();
+        return repository.save(event);
+    }
+
+    public CommunityEvent updateEvent(Long eventId, CommunityEvent request) {
+        CommunityEvent event = getEventById(eventId);
+        validateEvent(request);
+        event.setEventName(request.getEventName().trim());
+        event.setCategory(request.getCategory().trim());
+        event.setDate(request.getDate());
+        event.setLocation(request.getLocation().trim());
+        event.setFree(request.isFree());
+        event.setPopularity(request.getPopularity());
+        return repository.save(event);
+    }
+
+    public void deleteEvent(Long eventId) {
+        getEventById(eventId);
+        if (registrationRepository.existsByEventId(eventId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Cannot delete an event with active registrations");
+        }
+        repository.deleteById(eventId);
+    }
+
+    private void validateEvent(CommunityEvent event) {
+        if (event == null
+                || event.getEventName() == null || event.getEventName().isBlank()
+                || event.getCategory() == null || event.getCategory().isBlank()
+                || event.getDate() == null
+                || event.getLocation() == null || event.getLocation().isBlank()
+                || event.getPopularity() < 0 || event.getPopularity() > 100) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Event name, category, date, location, and popularity from 0 to 100 are required");
+        }
     }
 }

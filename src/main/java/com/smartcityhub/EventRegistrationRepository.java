@@ -8,5 +8,7 @@ public interface EventRegistrationRepository extends JpaRepository<EventRegistra
 
     boolean existsByCitizenIdAndEventId(String citizenId, Long eventId);
 
+    boolean existsByEventId(Long eventId);
+
     List<EventRegistration> findByCitizenId(String citizenId);
 }

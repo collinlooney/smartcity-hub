@@ -19,18 +19,24 @@ public class SmartcityHubApplication {
 		return args -> {
 			if (repository.count() == 0) {
 				repository.saveAll(java.util.List.of(
-						new CommunityEvent("Downtown Food Pantry Volunteer Day", "Community Service",
-								LocalDate.of(2026, 11, 14), "Downtown", true, 82),
-						new CommunityEvent("Riverside Community Soccer Tournament", "Sports",
-								LocalDate.of(2026, 11, 21), "Riverside Park", true, 91),
-						new CommunityEvent("Neighborhood Emergency Preparedness Workshop", "Public Safety",
-								LocalDate.of(2026, 11, 18), "Civic Center", true, 76),
-						new CommunityEvent("Digital Skills for Everyday Life", "Education",
-								LocalDate.of(2026, 11, 25), "Central Library", true, 68),
-						new CommunityEvent("Green City Tree Planting Morning", "Environment",
-								LocalDate.of(2026, 12, 5), "Oakwood Park", true, 87),
-						new CommunityEvent("Heritage Arts and Music Festival", "Cultural Activities",
-								LocalDate.of(2026, 12, 12), "Arts District", false, 95)));
+						new CommunityEventBuilder().setEventName("Downtown Food Pantry Volunteer Day")
+								.setCategory("Community Service").setDate(LocalDate.of(2026, 11, 14))
+								.setLocation("Downtown").setFree(true).setPopularity(82).build(),
+						new CommunityEventBuilder().setEventName("Riverside Community Soccer Tournament")
+								.setCategory("Sports").setDate(LocalDate.of(2026, 11, 21))
+								.setLocation("Riverside Park").setFree(true).setPopularity(91).build(),
+						new CommunityEventBuilder().setEventName("Neighborhood Emergency Preparedness Workshop")
+								.setCategory("Public Safety").setDate(LocalDate.of(2026, 11, 18))
+								.setLocation("Civic Center").setFree(true).setPopularity(76).build(),
+						new CommunityEventBuilder().setEventName("Digital Skills for Everyday Life")
+								.setCategory("Education").setDate(LocalDate.of(2026, 11, 25))
+								.setLocation("Central Library").setFree(true).setPopularity(68).build(),
+						new CommunityEventBuilder().setEventName("Green City Tree Planting Morning")
+								.setCategory("Environment").setDate(LocalDate.of(2026, 12, 5))
+								.setLocation("Oakwood Park").setFree(true).setPopularity(87).build(),
+						new CommunityEventBuilder().setEventName("Heritage Arts and Music Festival")
+								.setCategory("Cultural Activities").setDate(LocalDate.of(2026, 12, 12))
+								.setLocation("Arts District").setFree(false).setPopularity(95).build()));
 			}
 		};
 	}
