@@ -113,6 +113,19 @@ button:hover {
     margin: 1rem 0 1.5rem;
 }
 
+.citizen-registration {
+    max-width: 500px;
+    margin: 1rem 0;
+}
+
+.citizen-registration label {
+    margin-top: 0;
+}
+
+.citizen-registration input {
+    max-width: none;
+}
+
 .event-filters label {
     margin-top: 0;
 }
@@ -165,6 +178,61 @@ button:hover {
 
 .event-card p {
     margin: 0.35rem 0;
+}
+
+.event-card button {
+    width: 100%;
+    margin-top: 0.8rem;
+}
+
+.registrations-heading {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 2rem;
+}
+
+.registrations-heading h3 {
+    margin: 0;
+}
+
+.registrations-heading p {
+    margin: 0.35rem 0 0;
+}
+
+.registrations-heading button {
+    margin-top: 0;
+}
+
+.registrations-list {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.registration-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid #dce3e8;
+    border-radius: 6px;
+    background: #f8fafb;
+}
+
+.registration-item p {
+    margin: 0.2rem 0;
+}
+
+.registration-item h4 {
+    margin: 0 0 0.5rem;
+    color: #24527a;
+}
+
+.registration-item button {
+    flex-shrink: 0;
+    margin-top: 0;
 }
 
 .section-heading {
@@ -245,5 +313,15 @@ td button {
 
     .section-heading button {
         margin-top: 0;
+    }
+
+    .registrations-heading,
+    .registration-item {
+        display: block;
+    }
+
+    .registrations-heading button,
+    .registration-item button {
+        margin-top: 0.75rem;
     }
 }

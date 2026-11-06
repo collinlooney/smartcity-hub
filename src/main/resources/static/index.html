@@ -46,6 +46,11 @@
             <h2>Community Event Discovery</h2>
             <p>Browse upcoming events and filter them by your interests.</p>
 
+            <div class="citizen-registration">
+                <label for="event-citizen-id">Citizen ID</label>
+                <input id="event-citizen-id" type="text" placeholder="Example: C001">
+            </div>
+
             <form id="event-filter-form" class="event-filters">
                 <div>
                     <label for="event-category">Category</label>
@@ -95,6 +100,17 @@
 
             <div id="events-message" class="events-message" role="status" aria-live="polite"></div>
             <div id="events-list" class="event-list"></div>
+
+            <div class="registrations-heading">
+                <div>
+                    <h3>My Event Registrations</h3>
+                    <p>View or cancel registrations for the entered Citizen ID.</p>
+                </div>
+                <button id="view-registrations" type="button">View My Registrations</button>
+            </div>
+            <div id="registrations-message" class="events-message"
+                 role="status" aria-live="polite"></div>
+            <div id="registrations-list" class="registrations-list"></div>
         </section>
 
         <section class="card">

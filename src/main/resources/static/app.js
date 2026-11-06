@@ -25,7 +25,9 @@ async function sendRequest(url, options) {
     const response = await fetch(url, options);
 
     if (!response.ok) {
-        throw new Error(await getErrorMessage(response));
+        const error = new Error(await getErrorMessage(response));
+        error.status = response.status;
+        throw error;
     }
 
     return response.json();
@@ -222,7 +224,160 @@ function eventCard(event) {
     card.appendChild(heading);
     card.appendChild(eventDetails(event));
 
+    const registerButton = document.createElement("button");
+    registerButton.type = "button";
+    registerButton.textContent = "Register";
+    registerButton.addEventListener("click", () => registerForEvent(event.eventId));
+    card.appendChild(registerButton);
+
     return card;
+}
+
+function citizenIdValue() {
+    return document.querySelector("#event-citizen-id").value.trim();
+}
+
+async function registerForEvent(eventId) {
+    const citizenId = citizenIdValue();
+
+    if (!citizenId) {
+        showMessage("Enter your Citizen ID before registering for an event.", "error");
+        return;
+    }
+
+    try {
+        await sendRequest("/api/event-registrations", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({citizenId, eventId})
+        });
+        showMessage("You are registered for this community event.", "success");
+        await loadRegistrations();
+    } catch (error) {
+        if (error.status === 409) {
+            showMessage("You are already registered for this event.", "error");
+        } else {
+            showMessage(error.message, "error");
+        }
+    }
+}
+
+function formatEventDate(dateValue) {
+    if (!dateValue) {
+        return "Unavailable";
+    }
+
+    const [year, month, day] = dateValue.split("-").map(Number);
+    const date = new Date(year, month - 1, day);
+    return date.toLocaleDateString(undefined, {
+        year: "numeric",
+        month: "long",
+        day: "numeric"
+    });
+}
+
+function registrationItem(registration, event) {
+    const item = document.createElement("article");
+    item.className = "registration-item";
+
+    const details = document.createElement("div");
+    const heading = document.createElement("h4");
+    heading.textContent = event ? String(event.eventName) : "Event details unavailable";
+    details.appendChild(heading);
+
+    const fields = event
+        ? [
+            ["Category", event.category],
+            ["Event Date", formatEventDate(event.date)],
+            ["Location", event.location],
+            ["Admission", event.isFree ? "Free" : "Paid"],
+            ["Popularity", event.popularity],
+            ["Registered", formatEventDate(registration.registrationDate)]
+        ]
+        : [["Registered", formatEventDate(registration.registrationDate)]];
+
+    fields.forEach(([label, value]) => {
+        const paragraph = document.createElement("p");
+        const labelElement = document.createElement("strong");
+        labelElement.textContent = `${label}: `;
+        paragraph.append(labelElement, document.createTextNode(String(value)));
+        details.appendChild(paragraph);
+    });
+
+    const cancelButton = document.createElement("button");
+    cancelButton.type = "button";
+    cancelButton.className = "secondary-button";
+    cancelButton.textContent = "Cancel Registration";
+    cancelButton.addEventListener(
+        "click",
+        () => cancelRegistration(registration.registrationId)
+    );
+
+    item.append(details, cancelButton);
+    return item;
+}
+
+async function loadRegistrations() {
+    const registrationsList = document.querySelector("#registrations-list");
+    const registrationsMessage = document.querySelector("#registrations-message");
+    const citizenId = citizenIdValue();
+
+    if (!citizenId) {
+        registrationsList.replaceChildren();
+        registrationsMessage.textContent = "Enter your Citizen ID to view registrations.";
+        return;
+    }
+
+    registrationsMessage.textContent = "Loading registrations...";
+    registrationsList.replaceChildren();
+
+    try {
+        const query = new URLSearchParams({citizenId});
+        const registrations = await sendRequest(
+            `/api/event-registrations?${query.toString()}`,
+            {method: "GET"}
+        );
+        registrationsMessage.textContent = "";
+
+        if (registrations.length === 0) {
+            registrationsMessage.textContent = "No event registrations found.";
+            return;
+        }
+
+        const registrationsWithEvents = await Promise.all(
+            registrations.map(async (registration) => {
+                try {
+                    const event = await sendRequest(
+                        `/api/events/${registration.eventId}`,
+                        {method: "GET"}
+                    );
+                    return {registration, event};
+                } catch (error) {
+                    return {registration, event: null};
+                }
+            })
+        );
+
+        registrationsWithEvents.forEach(({registration, event}) => {
+            registrationsList.appendChild(registrationItem(registration, event));
+        });
+    } catch (error) {
+        registrationsMessage.textContent = "Unable to load event registrations.";
+        showMessage(error.message, "error");
+    }
+}
+
+async function cancelRegistration(registrationId) {
+    try {
+        await sendRequest(
+            `/api/event-registrations/${registrationId}`,
+            {method: "DELETE"}
+        );
+        showMessage("Event registration cancelled.", "success");
+        await loadRegistrations();
+    } catch (error) {
+        showMessage(error.message, "error");
+    }
 }
 
 async function loadEvents() {
@@ -270,5 +425,7 @@ document.querySelector("#clear-event-filters").addEventListener("click", () => {
     document.querySelector("#event-filter-form").reset();
     loadEvents();
 });
+
+document.querySelector("#view-registrations").addEventListener("click", loadRegistrations);
 
 loadEvents();
