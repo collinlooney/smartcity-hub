@@ -43,6 +43,61 @@
         </section>
 
         <section class="card">
+            <h2>Community Event Discovery</h2>
+            <p>Browse upcoming events and filter them by your interests.</p>
+
+            <form id="event-filter-form" class="event-filters">
+                <div>
+                    <label for="event-category">Category</label>
+                    <select id="event-category" name="category">
+                        <option value="">All categories</option>
+                        <option value="Community Service">Community Service</option>
+                        <option value="Sports">Sports</option>
+                        <option value="Public Safety">Public Safety</option>
+                        <option value="Education">Education</option>
+                        <option value="Environment">Environment</option>
+                        <option value="Cultural Activities">Cultural Activities</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="event-date">Date</label>
+                    <input id="event-date" name="date" type="date">
+                </div>
+
+                <div>
+                    <label for="event-location">Location</label>
+                    <input id="event-location" name="location" type="text"
+                           placeholder="Example: Riverside Park">
+                </div>
+
+                <div>
+                    <label for="event-free-status">Free/Paid</label>
+                    <select id="event-free-status" name="isFree">
+                        <option value="">All</option>
+                        <option value="true">Free</option>
+                        <option value="false">Paid</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="event-popularity">Minimum popularity</label>
+                    <input id="event-popularity" name="popularity" type="number" min="0">
+                </div>
+
+                <div class="event-filter-buttons">
+                    <button type="submit">Apply Filters</button>
+                    <button id="clear-event-filters" type="button" class="secondary-button">
+                        Clear Filters
+                    </button>
+                </div>
+            </form>
+
+            <div id="events-message" class="events-message" role="status" aria-live="polite"></div>
+            <div id="events-list" class="event-list"></div>
+        </section>
+
+        <section class="card">
             <div class="section-heading">
                 <div>
                     <h2>City Administrator</h2>

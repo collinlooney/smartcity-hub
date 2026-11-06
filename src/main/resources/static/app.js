@@ -191,3 +191,84 @@ document.querySelector("#status-form").addEventListener("submit", async (event) 
         showMessage(error.message, "error");
     }
 });
+
+function eventDetails(event) {
+    const details = document.createDocumentFragment();
+    const fields = [
+        ["Category", event.category],
+        ["Date", event.date],
+        ["Location", event.location],
+        ["Admission", event.isFree ? "Free" : "Paid"],
+        ["Popularity", event.popularity]
+    ];
+
+    fields.forEach(([label, value]) => {
+        const paragraph = document.createElement("p");
+        const labelElement = document.createElement("strong");
+        labelElement.textContent = `${label}: `;
+        paragraph.append(labelElement, document.createTextNode(String(value)));
+        details.appendChild(paragraph);
+    });
+
+    return details;
+}
+
+function eventCard(event) {
+    const card = document.createElement("article");
+    card.className = "event-card";
+
+    const heading = document.createElement("h3");
+    heading.textContent = String(event.eventName);
+    card.appendChild(heading);
+    card.appendChild(eventDetails(event));
+
+    return card;
+}
+
+async function loadEvents() {
+    const eventList = document.querySelector("#events-list");
+    const eventsMessage = document.querySelector("#events-message");
+    const form = document.querySelector("#event-filter-form");
+    const query = new URLSearchParams();
+
+    ["category", "date", "location", "isFree", "popularity"].forEach((name) => {
+        const value = form.elements[name].value.trim();
+        if (value) {
+            query.set(name, value);
+        }
+    });
+
+    const queryString = query.toString();
+    const url = queryString ? `/api/events?${queryString}` : "/api/events";
+    eventList.replaceChildren();
+    eventsMessage.textContent = "Loading community events...";
+
+    try {
+        const events = await sendRequest(url, {method: "GET"});
+        eventsMessage.textContent = "";
+
+        if (events.length === 0) {
+            eventsMessage.textContent = "No community events match the selected filters.";
+            return;
+        }
+
+        events.forEach((event) => {
+            eventList.appendChild(eventCard(event));
+        });
+    } catch (error) {
+        eventsMessage.textContent = "Unable to load community events. Please try again.";
+        showMessage(error.message, "error");
+    }
+}
+
+document.querySelector("#event-filter-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    loadEvents();
+});
+
+document.querySelector("#clear-event-filters").addEventListener("click", () => {
+    document.querySelector("#event-filter-form").reset();
+    loadEvents();
+});
+
+loadEvents();
