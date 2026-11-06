@@ -141,6 +141,84 @@
                     </tbody>
                 </table>
             </div>
+
+            <div class="admin-event-management">
+                <h3>Community Event Management</h3>
+                <p>Create, edit, or delete community events.</p>
+
+                <div class="section-heading">
+                    <h4>Current Community Events</h4>
+                    <button id="refresh-events" type="button">Refresh Events</button>
+                </div>
+                <div id="admin-events-message" class="events-message"
+                     role="status" aria-live="polite"></div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Event name</th>
+                                <th>Category</th>
+                                <th>Date</th>
+                                <th>Location</th>
+                                <th>Admission</th>
+                                <th>Popularity</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-events-table-body">
+                            <tr>
+                                <td colspan="8">Click “Refresh Events” to load community events.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h4 id="event-form-heading">Create Community Event</h4>
+                <form id="admin-event-form" class="admin-event-form">
+                    <div>
+                        <label for="admin-event-name">Event name</label>
+                        <input id="admin-event-name" name="eventName" type="text" required>
+                    </div>
+                    <div>
+                        <label for="admin-event-category">Category</label>
+                        <select id="admin-event-category" name="category" required>
+                            <option value="">Select a category</option>
+                            <option value="Community Service">Community Service</option>
+                            <option value="Sports">Sports</option>
+                            <option value="Public Safety">Public Safety</option>
+                            <option value="Education">Education</option>
+                            <option value="Environment">Environment</option>
+                            <option value="Cultural Activities">Cultural Activities</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="admin-event-date">Date</label>
+                        <input id="admin-event-date" name="date" type="date" required>
+                    </div>
+                    <div>
+                        <label for="admin-event-location">Location</label>
+                        <input id="admin-event-location" name="location" type="text" required>
+                    </div>
+                    <div>
+                        <label for="admin-event-free">Free/Paid</label>
+                        <select id="admin-event-free" name="isFree">
+                            <option value="true">Free</option>
+                            <option value="false">Paid</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="admin-event-popularity">Popularity</label>
+                        <input id="admin-event-popularity" name="popularity"
+                               type="number" min="0" max="100" required>
+                    </div>
+                    <div class="admin-event-form-buttons">
+                        <button id="save-event" type="submit">Create Event</button>
+                        <button id="cancel-event-edit" type="button" class="secondary-button"
+                                hidden>Cancel Edit</button>
+                    </div>
+                </form>
+            </div>
         </section>
 
         <section class="card">

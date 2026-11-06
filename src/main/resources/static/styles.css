@@ -246,6 +246,59 @@ button:hover {
     margin-top: -0.5rem;
 }
 
+.admin-event-management {
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 1px solid #dce3e8;
+}
+
+.admin-event-management h3 {
+    margin-top: 0;
+}
+
+.admin-event-management h4 {
+    margin: 1.25rem 0 0.5rem;
+    color: #24527a;
+}
+
+.admin-event-management .section-heading h4 {
+    margin: 0;
+}
+
+.admin-event-management .section-heading button {
+    margin-top: 0;
+}
+
+.admin-event-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    align-items: end;
+    gap: 0.75rem;
+}
+
+.admin-event-form label {
+    margin-top: 0;
+}
+
+.admin-event-form input,
+.admin-event-form select {
+    max-width: none;
+}
+
+.admin-event-form-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.admin-event-form-buttons button {
+    margin-top: 0;
+}
+
+.admin-event-management td button {
+    margin: 0.1rem 0.25rem 0.1rem 0;
+}
+
 .table-container {
     overflow-x: auto;
 }

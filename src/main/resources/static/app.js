@@ -30,6 +30,10 @@ async function sendRequest(url, options) {
         throw error;
     }
 
+    if (response.status === 204) {
+        return null;
+    }
+
     return response.json();
 }
 
@@ -193,6 +197,190 @@ document.querySelector("#status-form").addEventListener("submit", async (event) 
         showMessage(error.message, "error");
     }
 });
+
+let editingEventId = null;
+
+function adminEventFormValues() {
+    const form = document.querySelector("#admin-event-form");
+    return {
+        eventName: form.elements.eventName.value.trim(),
+        category: form.elements.category.value,
+        date: form.elements.date.value,
+        location: form.elements.location.value.trim(),
+        isFree: form.elements.isFree.value === "true",
+        popularity: Number(form.elements.popularity.value)
+    };
+}
+
+function validateAdminEvent(event) {
+    if (!event.eventName || !event.category || !event.date || !event.location) {
+        return "Enter an event name, category, date, and location.";
+    }
+    if (!Number.isInteger(event.popularity) || event.popularity < 0 || event.popularity > 100) {
+        return "Popularity must be a whole number from 0 to 100.";
+    }
+    return "";
+}
+
+function showAdminEventsMessage(message) {
+    document.querySelector("#admin-events-message").textContent = message;
+}
+
+function adminEventRow(event) {
+    const row = document.createElement("tr");
+    const values = [
+        event.eventId,
+        event.eventName,
+        event.category,
+        event.date,
+        event.location,
+        event.isFree ? "Free" : "Paid",
+        event.popularity
+    ];
+
+    values.forEach((value) => {
+        const cell = document.createElement("td");
+        cell.textContent = String(value);
+        row.appendChild(cell);
+    });
+
+    const actionsCell = document.createElement("td");
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.textContent = "Edit";
+    editButton.addEventListener("click", () => beginEditEvent(event));
+
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "secondary-button";
+    deleteButton.textContent = "Delete";
+    deleteButton.addEventListener("click", () => deleteEvent(event.eventId));
+
+    actionsCell.append(editButton, deleteButton);
+    row.appendChild(actionsCell);
+    return row;
+}
+
+function showAdminEventsTableMessage(message) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 8;
+    cell.textContent = message;
+    row.appendChild(cell);
+    document.querySelector("#admin-events-table-body").replaceChildren(row);
+}
+
+async function loadAdminEvents() {
+    const tableBody = document.querySelector("#admin-events-table-body");
+    showAdminEventsTableMessage("Loading community events...");
+
+    try {
+        const events = await sendRequest("/api/events", {method: "GET"});
+        tableBody.replaceChildren();
+
+        if (events.length === 0) {
+            showAdminEventsTableMessage("No community events found.");
+            return;
+        }
+
+        events.forEach((event) => {
+            tableBody.appendChild(adminEventRow(event));
+        });
+    } catch (error) {
+        showAdminEventsTableMessage("Unable to load community events.");
+        showMessage(error.message, "error");
+    }
+}
+
+function resetAdminEventForm() {
+    document.querySelector("#admin-event-form").reset();
+    document.querySelector("#event-form-heading").textContent = "Create Community Event";
+    document.querySelector("#save-event").textContent = "Create Event";
+    document.querySelector("#cancel-event-edit").hidden = true;
+    editingEventId = null;
+}
+
+function beginEditEvent(event) {
+    const form = document.querySelector("#admin-event-form");
+    form.elements.eventName.value = event.eventName;
+    form.elements.category.value = event.category;
+    form.elements.date.value = event.date;
+    form.elements.location.value = event.location;
+    form.elements.isFree.value = String(event.isFree);
+    form.elements.popularity.value = event.popularity;
+    document.querySelector("#event-form-heading").textContent = "Edit Community Event";
+    document.querySelector("#save-event").textContent = "Save Changes";
+    document.querySelector("#cancel-event-edit").hidden = false;
+    editingEventId = event.eventId;
+    form.scrollIntoView({behavior: "smooth", block: "start"});
+}
+
+async function saveAdminEvent(event) {
+    event.preventDefault();
+    const eventData = adminEventFormValues();
+    const validationMessage = validateAdminEvent(eventData);
+
+    if (validationMessage) {
+        showMessage(validationMessage, "error");
+        return;
+    }
+
+    const editing = editingEventId !== null;
+    const url = editing ? `/api/events/${editingEventId}` : "/api/events";
+    const method = editing ? "PUT" : "POST";
+
+    try {
+        await sendRequest(url, {
+            method,
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(eventData)
+        });
+        showMessage(editing ? "Community event updated." : "Community event created.", "success");
+        resetAdminEventForm();
+        await loadAdminEvents();
+        await loadEvents();
+    } catch (error) {
+        showMessage(error.message, "error");
+    }
+}
+
+function cancelEventEdit() {
+    resetAdminEventForm();
+    showAdminEventsMessage("");
+}
+
+async function deleteEvent(eventId) {
+    if (!window.confirm("Are you sure you want to delete this event?")) {
+        return;
+    }
+
+    try {
+        await sendRequest(`/api/events/${eventId}`, {method: "DELETE"});
+        showMessage("Community event deleted.", "success");
+        if (editingEventId === eventId) {
+            resetAdminEventForm();
+        }
+        await loadAdminEvents();
+        await loadEvents();
+    } catch (error) {
+        if (error.status === 409) {
+            showMessage(
+                "This event cannot be deleted because citizens are currently registered for it.",
+                "error"
+            );
+        } else if (error.status === 404) {
+            showMessage("This event no longer exists.", "error");
+            await loadAdminEvents();
+            await loadEvents();
+        } else {
+            showMessage(error.message, "error");
+        }
+    }
+}
+
+document.querySelector("#refresh-events").addEventListener("click", loadAdminEvents);
+document.querySelector("#admin-event-form").addEventListener("submit", saveAdminEvent);
+document.querySelector("#cancel-event-edit").addEventListener("click", cancelEventEdit);
 
 function eventDetails(event) {
     const details = document.createDocumentFragment();
@@ -429,3 +617,4 @@ document.querySelector("#clear-event-filters").addEventListener("click", () => {
 document.querySelector("#view-registrations").addEventListener("click", loadRegistrations);
 
 loadEvents();
+loadAdminEvents();
