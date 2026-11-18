@@ -142,6 +142,37 @@
                 </table>
             </div>
 
+            <div class="analytics-section">
+                <div class="section-heading">
+                    <div>
+                        <h3>Analytics and Engagement</h3>
+                        <p>Overall service and citizen activity across SmartCity Hub.</p>
+                    </div>
+                    <button id="refresh-analytics" type="button">Refresh Analytics</button>
+                </div>
+                <div id="analytics-overview" class="stat-grid"
+                     aria-label="Overall analytics statistics"></div>
+
+                <h4>Event Engagement</h4>
+                <div id="event-engagement-message" class="events-message"
+                     role="status" aria-live="polite"></div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Event Name</th>
+                                <th>Category</th>
+                                <th>Registrations</th>
+                                <th>Popularity</th>
+                            </tr>
+                        </thead>
+                        <tbody id="event-engagement-table-body">
+                            <tr><td colspan="4">Analytics are loading.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
             <div class="admin-event-management">
                 <h3>Community Event Management</h3>
                 <p>Create, edit, or delete community events.</p>
@@ -254,6 +285,18 @@
             <div id="department-manager-message" class="department-message"
                  role="status" aria-live="polite"></div>
 
+            <div class="department-report">
+                <div class="section-heading">
+                    <h3>Department Report</h3>
+                    <button id="refresh-department-report" type="button"
+                            class="secondary-button">Refresh Report</button>
+                </div>
+                <div id="department-report-content" class="stat-grid"
+                     aria-label="Department analytics report">
+                    <p class="stat-empty">Select a department to view its report.</p>
+                </div>
+            </div>
+
             <h3>Assigned Service Requests</h3>
             <div class="table-container">
                 <table>
@@ -332,6 +375,15 @@
 
             <div id="worker-message" class="department-message"
                  role="status" aria-live="polite"></div>
+
+            <div class="worker-summary">
+                <h3>Worker Summary</h3>
+                <div id="worker-summary-content" class="stat-grid"
+                     aria-label="Worker analytics summary">
+                    <p class="stat-empty">Select a worker to view the summary.</p>
+                </div>
+            </div>
+
             <div class="table-container">
                 <table>
                     <thead>

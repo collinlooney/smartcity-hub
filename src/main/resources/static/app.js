@@ -76,6 +76,7 @@ document.querySelector("#submit-request-form").addEventListener("submit", async 
         });
         form.reset();
         showMessage(`Request ${createdRequest.requestId} submitted successfully.`, "success");
+        await refreshOverviewAnalytics();
     } catch (error) {
         showMessage(error.message, "error");
     }
@@ -158,6 +159,8 @@ async function loadRequests() {
                     showMessage(`Request ${request.requestId} assigned to ${department}.`, "success");
                     await loadRequests();
                     await loadManagerDepartmentData();
+                    await refreshOverviewAnalytics();
+                    await loadDepartmentReport();
                 } catch (error) {
                     showMessage(error.message, "error");
                 }
@@ -196,6 +199,8 @@ document.querySelector("#status-form").addEventListener("submit", async (event) 
         showMessage(`Request ${requestId} status updated to ${status}.`, "success");
         await loadRequests();
         await loadManagerDepartmentData();
+        await refreshOverviewAnalytics();
+        await loadDepartmentReport();
     } catch (error) {
         showMessage(error.message, "error");
     }
@@ -342,6 +347,8 @@ async function saveAdminEvent(event) {
         resetAdminEventForm();
         await loadAdminEvents();
         await loadEvents();
+        await refreshOverviewAnalytics();
+        await loadEventEngagement();
     } catch (error) {
         showMessage(error.message, "error");
     }
@@ -444,6 +451,8 @@ async function registerForEvent(eventId) {
         });
         showMessage("You are registered for this community event.", "success");
         await loadRegistrations();
+        await refreshOverviewAnalytics();
+        await loadEventEngagement();
     } catch (error) {
         if (error.status === 409) {
             showMessage("You are already registered for this event.", "error");
@@ -566,6 +575,8 @@ async function cancelRegistration(registrationId) {
         );
         showMessage("Event registration cancelled.", "success");
         await loadRegistrations();
+        await refreshOverviewAnalytics();
+        await loadEventEngagement();
     } catch (error) {
         showMessage(error.message, "error");
     }
@@ -807,6 +818,7 @@ function renderDepartmentTasks(tableBody, tasks, workers) {
 document.querySelector("#manager-department").addEventListener("change", async () => {
     setDepartmentMessage("#department-manager-message", "", "");
     await loadManagerDepartmentData();
+    await loadDepartmentReport();
 });
 
 document.querySelector("#assign-task-form").addEventListener("submit", async (event) => {
@@ -852,6 +864,9 @@ document.querySelector("#assign-task-form").addEventListener("submit", async (ev
         showMessage("Task assigned successfully.", "success");
         await loadManagerDepartmentData();
         await loadWorkerTasks();
+        await refreshOverviewAnalytics();
+        await loadDepartmentReport();
+        await loadWorkerSummary();
     } catch (error) {
         const message = error.status === 409
             ? "The worker and service request are in different departments."
@@ -979,6 +994,9 @@ async function updateWorkerTaskStatus(taskId, status) {
         showMessage(`Task ${taskId} updated to ${status}.`, "success");
         await loadWorkerTasks();
         await loadManagerDepartmentData();
+        await refreshOverviewAnalytics();
+        await loadDepartmentReport();
+        await loadWorkerSummary();
     } catch (error) {
         const message = error.status === 400
             ? "The selected task status is invalid."
@@ -996,6 +1014,190 @@ document.querySelector("#worker-department").addEventListener("change", async ()
 document.querySelector("#worker-selection").addEventListener("change", async () => {
     setDepartmentMessage("#worker-message", "", "");
     await loadWorkerTasks();
+    await loadWorkerSummary();
 });
 
 loadDepartments();
+
+function createStatCard(label, value) {
+    const card = document.createElement("article");
+    card.className = "stat-card";
+
+    const valueElement = document.createElement("strong");
+    valueElement.textContent = String(value);
+    const labelElement = document.createElement("span");
+    labelElement.textContent = label;
+    card.append(valueElement, labelElement);
+    return card;
+}
+
+async function refreshOverviewAnalytics() {
+    const container = document.querySelector("#analytics-overview");
+    container.replaceChildren();
+    const loadingCard = createStatCard("Loading", "...");
+    container.appendChild(loadingCard);
+
+    try {
+        const analytics = await sendRequest("/api/reports/overview", {method: "GET"});
+        container.replaceChildren();
+
+        [
+            ["Total Events", analytics.totalEvents],
+            ["Event Registrations", analytics.totalEventRegistrations],
+            ["Total Service Requests", analytics.totalServiceRequests],
+            ["Submitted Service Requests", analytics.submittedServiceRequests],
+            ["Assigned Service Requests", analytics.assignedServiceRequests],
+            ["In Progress Service Requests", analytics.inProgressServiceRequests],
+            ["Completed Service Requests", analytics.completedServiceRequests],
+            ["Total Departments", analytics.totalDepartments],
+            ["Total Workers", analytics.totalWorkers],
+            ["Total Tasks", analytics.totalTasks],
+            ["Assigned Tasks", analytics.assignedTasks],
+            ["In Progress Tasks", analytics.inProgressTasks],
+            ["Completed Tasks", analytics.completedTasks],
+            ["Free Events", analytics.freeEvents],
+            ["Paid Events", analytics.paidEvents]
+        ].forEach(([label, value]) => {
+            container.appendChild(createStatCard(label, value));
+        });
+    } catch (error) {
+        container.replaceChildren();
+        const message = document.createElement("p");
+        message.className = "stat-empty";
+        message.textContent = "Unable to load overview analytics.";
+        container.appendChild(message);
+        showMessage(error.message, "error");
+    }
+}
+
+async function loadEventEngagement() {
+    const tableBody = document.querySelector("#event-engagement-table-body");
+    const messageElement = document.querySelector("#event-engagement-message");
+    messageElement.textContent = "Loading event engagement...";
+
+    const loadingRow = document.createElement("tr");
+    const loadingCell = document.createElement("td");
+    loadingCell.colSpan = 4;
+    loadingCell.textContent = "Loading...";
+    loadingRow.appendChild(loadingCell);
+    tableBody.replaceChildren(loadingRow);
+
+    try {
+        const events = await sendRequest("/api/reports/events", {method: "GET"});
+        messageElement.textContent = "";
+        tableBody.replaceChildren();
+
+        if (events.length === 0) {
+            messageElement.textContent = "No community events are available.";
+            return;
+        }
+
+        events.forEach((event) => {
+            const row = document.createElement("tr");
+            [
+                event.eventName,
+                event.category,
+                event.registrationCount,
+                event.popularity
+            ].forEach((value) => {
+                const cell = document.createElement("td");
+                cell.textContent = String(value);
+                row.appendChild(cell);
+            });
+            tableBody.appendChild(row);
+        });
+    } catch (error) {
+        tableBody.replaceChildren();
+        messageElement.textContent = "Unable to load event engagement.";
+        showMessage(error.message, "error");
+    }
+}
+
+async function loadDepartmentReport() {
+    const departmentId = document.querySelector("#manager-department").value;
+    const container = document.querySelector("#department-report-content");
+    container.replaceChildren();
+
+    if (!departmentId) {
+        const message = document.createElement("p");
+        message.className = "stat-empty";
+        message.textContent = "Select a department to view its report.";
+        container.appendChild(message);
+        return;
+    }
+
+    try {
+        const report = await sendRequest(
+            `/api/reports/departments/${departmentId}`,
+            {method: "GET"}
+        );
+        container.replaceChildren();
+        [
+            ["Department", report.departmentName],
+            ["Worker Count", report.workerCount],
+            ["Assigned Service Requests", report.assignedServiceRequestCount],
+            ["Total Tasks", report.totalTaskCount],
+            ["Assigned Tasks", report.assignedTaskCount],
+            ["In Progress Tasks", report.inProgressTaskCount],
+            ["Completed Tasks", report.completedTaskCount]
+        ].forEach(([label, value]) => {
+            container.appendChild(createStatCard(label, value));
+        });
+    } catch (error) {
+        container.replaceChildren();
+        const message = document.createElement("p");
+        message.className = "stat-empty";
+        message.textContent = "Unable to load the department report.";
+        container.appendChild(message);
+        showMessage(error.message, "error");
+    }
+}
+
+async function loadWorkerSummary() {
+    const workerId = document.querySelector("#worker-selection").value;
+    const container = document.querySelector("#worker-summary-content");
+    container.replaceChildren();
+
+    if (!workerId) {
+        const message = document.createElement("p");
+        message.className = "stat-empty";
+        message.textContent = "Select a worker to view the summary.";
+        container.appendChild(message);
+        return;
+    }
+
+    try {
+        const report = await sendRequest(
+            `/api/reports/workers/${workerId}`,
+            {method: "GET"}
+        );
+        container.replaceChildren();
+        [
+            ["Worker", report.workerName],
+            ["Department ID", report.departmentId],
+            ["Total Tasks", report.totalTaskCount],
+            ["Assigned Tasks", report.assignedTaskCount],
+            ["In Progress Tasks", report.inProgressTaskCount],
+            ["Completed Tasks", report.completedTaskCount]
+        ].forEach(([label, value]) => {
+            container.appendChild(createStatCard(label, value));
+        });
+    } catch (error) {
+        container.replaceChildren();
+        const message = document.createElement("p");
+        message.className = "stat-empty";
+        message.textContent = "Unable to load the worker summary.";
+        container.appendChild(message);
+        showMessage(error.message, "error");
+    }
+}
+
+document.querySelector("#refresh-analytics").addEventListener("click", async () => {
+    await refreshOverviewAnalytics();
+    await loadEventEngagement();
+});
+
+document.querySelector("#refresh-department-report").addEventListener("click", loadDepartmentReport);
+
+refreshOverviewAnalytics();
+loadEventEngagement();
