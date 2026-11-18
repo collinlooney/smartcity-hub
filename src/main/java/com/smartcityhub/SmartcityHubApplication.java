@@ -76,4 +76,23 @@ public class SmartcityHubApplication {
 		});
 	}
 
+	@Bean
+	CommandLineRunner loadSampleAnnouncements(AnnouncementRepository announcementRepository) {
+		return args -> {
+			if (announcementRepository.count() == 0) {
+				Announcement cityHallHours = new Announcement();
+				cityHallHours.setTitle("City Hall Holiday Hours");
+				cityHallHours.setMessage("City Hall will have modified holiday hours. Please check posted public notices.");
+				cityHallHours.setDatePosted(LocalDate.now());
+
+				Announcement communityCleanup = new Announcement();
+				communityCleanup.setTitle("Community Cleanup This Saturday");
+				communityCleanup.setMessage("Join neighbors and city staff for a community cleanup beginning Saturday morning.");
+				communityCleanup.setDatePosted(LocalDate.now());
+
+				announcementRepository.saveAll(java.util.List.of(cityHallHours, communityCleanup));
+			}
+		};
+	}
+
 }
