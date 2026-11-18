@@ -157,6 +157,7 @@ async function loadRequests() {
                     );
                     showMessage(`Request ${request.requestId} assigned to ${department}.`, "success");
                     await loadRequests();
+                    await loadManagerDepartmentData();
                 } catch (error) {
                     showMessage(error.message, "error");
                 }
@@ -193,6 +194,8 @@ document.querySelector("#status-form").addEventListener("submit", async (event) 
             {method: "PUT"}
         );
         showMessage(`Request ${requestId} status updated to ${status}.`, "success");
+        await loadRequests();
+        await loadManagerDepartmentData();
     } catch (error) {
         showMessage(error.message, "error");
     }
@@ -618,3 +621,381 @@ document.querySelector("#view-registrations").addEventListener("click", loadRegi
 
 loadEvents();
 loadAdminEvents();
+
+let managerDepartmentWorkers = [];
+
+function setDepartmentMessage(elementId, text, type) {
+    const element = document.querySelector(elementId);
+    element.textContent = text;
+    element.className = `department-message ${type || ""}`.trim();
+}
+
+async function loadDepartments() {
+    try {
+        const departments = await sendRequest("/api/departments", {method: "GET"});
+        const managerDepartment = document.querySelector("#manager-department");
+        const workerDepartment = document.querySelector("#worker-department");
+
+        [managerDepartment, workerDepartment].forEach((select) => {
+            select.replaceChildren();
+            const placeholder = document.createElement("option");
+            placeholder.value = "";
+            placeholder.textContent = "Select a department";
+            select.appendChild(placeholder);
+
+            departments.forEach((department) => {
+                const option = document.createElement("option");
+                option.value = String(department.departmentId);
+                option.textContent = department.departmentName;
+                option.dataset.departmentName = department.departmentName;
+                select.appendChild(option);
+            });
+        });
+    } catch (error) {
+        setDepartmentMessage(
+            "#department-manager-message",
+            "Unable to load departments.",
+            "error"
+        );
+        showMessage(error.message, "error");
+    }
+}
+
+async function loadManagerDepartmentData() {
+    const departmentSelect = document.querySelector("#manager-department");
+    const departmentId = departmentSelect.value;
+    const requestTable = document.querySelector("#manager-requests-table-body");
+    const taskTable = document.querySelector("#department-tasks-table-body");
+    const workerSelect = document.querySelector("#manager-worker");
+    const requestSelect = document.querySelector("#manager-request");
+
+    if (!departmentId) {
+        showDepartmentTableMessage(requestTable, 4, "Select a department to view service requests.");
+        showDepartmentTableMessage(taskTable, 5, "Select a department to view tasks.");
+        workerSelect.replaceChildren(createSelectPlaceholder("Select a worker"));
+        requestSelect.replaceChildren(createSelectPlaceholder("Select a service request"));
+        managerDepartmentWorkers = [];
+        return;
+    }
+
+    const selectedOption = departmentSelect.options[departmentSelect.selectedIndex];
+    const departmentName = selectedOption.dataset.departmentName;
+
+    showDepartmentTableMessage(requestTable, 4, "Loading service requests...");
+    showDepartmentTableMessage(taskTable, 5, "Loading tasks...");
+
+    try {
+        const [workers, requests, tasks] = await Promise.all([
+            sendRequest(`/api/departments/${departmentId}/workers`, {method: "GET"}),
+            sendRequest("/api/service-requests", {method: "GET"}),
+            sendRequest(`/api/tasks?departmentId=${departmentId}`, {method: "GET"})
+        ]);
+
+        managerDepartmentWorkers = workers;
+        populateWorkerSelect(workerSelect, workers);
+
+        const assignedRequests = requests.filter(
+            (request) => request.assignedDepartment === departmentName
+        );
+        populateManagerRequestSelect(requestSelect, assignedRequests);
+        renderManagerRequests(requestTable, assignedRequests);
+        renderDepartmentTasks(taskTable, tasks, workers);
+    } catch (error) {
+        showDepartmentTableMessage(requestTable, 4, "Unable to load service requests.");
+        showDepartmentTableMessage(taskTable, 5, "Unable to load tasks.");
+        setDepartmentMessage(
+            "#department-manager-message",
+            "Unable to load Department Manager data.",
+            "error"
+        );
+        showMessage(error.message, "error");
+    }
+}
+
+function createSelectPlaceholder(text) {
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = text;
+    return placeholder;
+}
+
+function populateWorkerSelect(select, workers) {
+    select.replaceChildren(createSelectPlaceholder("Select a worker"));
+    workers.forEach((worker) => {
+        const option = document.createElement("option");
+        option.value = String(worker.workerId);
+        option.textContent = `${worker.name} (ID ${worker.workerId})`;
+        select.appendChild(option);
+    });
+}
+
+function populateManagerRequestSelect(select, requests) {
+    select.replaceChildren(createSelectPlaceholder("Select a service request"));
+    requests.forEach((request) => {
+        const option = document.createElement("option");
+        option.value = String(request.requestId);
+        option.textContent =
+            `Request ${request.requestId} - ${request.issueType} - ${request.status}`;
+        select.appendChild(option);
+    });
+}
+
+function showDepartmentTableMessage(tableBody, columnCount, message) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = columnCount;
+    cell.textContent = message;
+    row.appendChild(cell);
+    tableBody.replaceChildren(row);
+}
+
+function renderManagerRequests(tableBody, requests) {
+    tableBody.replaceChildren();
+    if (requests.length === 0) {
+        showDepartmentTableMessage(
+            tableBody,
+            4,
+            "No service requests are assigned to this department."
+        );
+        return;
+    }
+
+    requests.forEach((request) => {
+        const row = document.createElement("tr");
+        [
+            request.requestId,
+            request.issueType,
+            request.description,
+            request.status
+        ].forEach((value) => {
+            const cell = document.createElement("td");
+            cell.textContent = String(value);
+            row.appendChild(cell);
+        });
+        tableBody.appendChild(row);
+    });
+}
+
+function renderDepartmentTasks(tableBody, tasks, workers) {
+    tableBody.replaceChildren();
+    if (tasks.length === 0) {
+        showDepartmentTableMessage(tableBody, 5, "No tasks found for this department.");
+        return;
+    }
+
+    const workerNames = new Map(
+        workers.map((worker) => [worker.workerId, worker.name])
+    );
+
+    tasks.forEach((task) => {
+        const row = document.createElement("tr");
+        [
+            task.taskId,
+            task.requestId,
+            workerNames.get(task.workerId) || `Worker ID ${task.workerId}`,
+            task.description,
+            task.status
+        ].forEach((value) => {
+            const cell = document.createElement("td");
+            cell.textContent = String(value);
+            row.appendChild(cell);
+        });
+        tableBody.appendChild(row);
+    });
+}
+
+document.querySelector("#manager-department").addEventListener("change", async () => {
+    setDepartmentMessage("#department-manager-message", "", "");
+    await loadManagerDepartmentData();
+});
+
+document.querySelector("#assign-task-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const requestId = document.querySelector("#manager-request").value;
+    const workerId = document.querySelector("#manager-worker").value;
+    const description = document.querySelector("#task-description").value.trim();
+
+    if (!requestId || !workerId) {
+        setDepartmentMessage(
+            "#department-manager-message",
+            "Select a service request and worker before assigning the task.",
+            "error"
+        );
+        return;
+    }
+    if (!description) {
+        setDepartmentMessage(
+            "#department-manager-message",
+            "Enter a task description.",
+            "error"
+        );
+        return;
+    }
+
+    try {
+        await sendRequest("/api/tasks", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                requestId: Number(requestId),
+                workerId: Number(workerId),
+                description
+            })
+        });
+        document.querySelector("#task-description").value = "";
+        setDepartmentMessage(
+            "#department-manager-message",
+            "Task assigned successfully.",
+            "success"
+        );
+        showMessage("Task assigned successfully.", "success");
+        await loadManagerDepartmentData();
+        await loadWorkerTasks();
+    } catch (error) {
+        const message = error.status === 409
+            ? "The worker and service request are in different departments."
+            : error.message;
+        setDepartmentMessage("#department-manager-message", message, "error");
+        showMessage(message, "error");
+    }
+});
+
+async function loadWorkerDepartmentWorkers() {
+    const departmentId = document.querySelector("#worker-department").value;
+    const workerSelect = document.querySelector("#worker-selection");
+    workerSelect.replaceChildren(createSelectPlaceholder("Select a worker"));
+    showDepartmentTableMessage(
+        document.querySelector("#worker-tasks-table-body"),
+        5,
+        "Select a department and worker to view tasks."
+    );
+
+    if (!departmentId) {
+        return;
+    }
+
+    try {
+        const workers = await sendRequest(
+            `/api/departments/${departmentId}/workers`,
+            {method: "GET"}
+        );
+        populateWorkerSelect(workerSelect, workers);
+    } catch (error) {
+        setDepartmentMessage(
+            "#worker-message",
+            "Unable to load workers.",
+            "error"
+        );
+        showMessage(error.message, "error");
+    }
+}
+
+async function loadWorkerTasks() {
+    const workerId = document.querySelector("#worker-selection").value;
+    const tableBody = document.querySelector("#worker-tasks-table-body");
+
+    if (!workerId) {
+        showDepartmentTableMessage(
+            tableBody,
+            5,
+            "Select a department and worker to view tasks."
+        );
+        return;
+    }
+
+    showDepartmentTableMessage(tableBody, 5, "Loading assigned tasks...");
+
+    try {
+        const tasks = await sendRequest(
+            `/api/tasks?workerId=${workerId}`,
+            {method: "GET"}
+        );
+        renderWorkerTasks(tableBody, tasks);
+    } catch (error) {
+        showDepartmentTableMessage(tableBody, 5, "Unable to load assigned tasks.");
+        setDepartmentMessage("#worker-message", error.message, "error");
+        showMessage(error.message, "error");
+    }
+}
+
+function renderWorkerTasks(tableBody, tasks) {
+    tableBody.replaceChildren();
+    if (tasks.length === 0) {
+        showDepartmentTableMessage(tableBody, 5, "No tasks are assigned to this worker.");
+        return;
+    }
+
+    tasks.forEach((task) => {
+        const row = document.createElement("tr");
+        [
+            task.taskId,
+            task.requestId,
+            task.description,
+            task.status
+        ].forEach((value) => {
+            const cell = document.createElement("td");
+            cell.textContent = String(value);
+            row.appendChild(cell);
+        });
+
+        const controlCell = document.createElement("td");
+        const control = document.createElement("div");
+        control.className = "task-status-control";
+        const statusSelect = document.createElement("select");
+        ["ASSIGNED", "IN_PROGRESS", "COMPLETED"].forEach((status) => {
+            const option = document.createElement("option");
+            option.value = status;
+            option.textContent = status;
+            statusSelect.appendChild(option);
+        });
+        statusSelect.value = task.status;
+
+        const updateButton = document.createElement("button");
+        updateButton.type = "button";
+        updateButton.textContent = "Update";
+        updateButton.addEventListener("click", async () => {
+            await updateWorkerTaskStatus(task.taskId, statusSelect.value);
+        });
+
+        control.append(statusSelect, updateButton);
+        controlCell.appendChild(control);
+        row.appendChild(controlCell);
+        tableBody.appendChild(row);
+    });
+}
+
+async function updateWorkerTaskStatus(taskId, status) {
+    try {
+        await sendRequest(
+            `/api/tasks/${taskId}/status?status=${encodeURIComponent(status)}`,
+            {method: "PUT"}
+        );
+        setDepartmentMessage(
+            "#worker-message",
+            `Task ${taskId} updated to ${status}.`,
+            "success"
+        );
+        showMessage(`Task ${taskId} updated to ${status}.`, "success");
+        await loadWorkerTasks();
+        await loadManagerDepartmentData();
+    } catch (error) {
+        const message = error.status === 400
+            ? "The selected task status is invalid."
+            : error.message;
+        setDepartmentMessage("#worker-message", message, "error");
+        showMessage(message, "error");
+    }
+}
+
+document.querySelector("#worker-department").addEventListener("change", async () => {
+    setDepartmentMessage("#worker-message", "", "");
+    await loadWorkerDepartmentWorkers();
+});
+
+document.querySelector("#worker-selection").addEventListener("change", async () => {
+    setDepartmentMessage("#worker-message", "", "");
+    await loadWorkerTasks();
+});
+
+loadDepartments();

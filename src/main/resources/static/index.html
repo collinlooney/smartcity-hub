@@ -223,21 +223,131 @@
 
         <section class="card">
             <h2>Department Manager</h2>
-            <p>Update the status of a service request.</p>
-            <form id="status-form" class="inline-form">
-                <label for="status-request-id">Request ID</label>
-                <input id="status-request-id" type="number" min="1" required>
+            <p>Update service requests, assign workers, and monitor department tasks.</p>
 
-                <label for="status">New status</label>
-                <select id="status" required>
-                    <option value="SUBMITTED">Submitted</option>
-                    <option value="IN_PROGRESS">In progress</option>
-                    <option value="RESOLVED">Resolved</option>
-                    <option value="CLOSED">Closed</option>
-                </select>
+            <div class="department-tools">
+                <div>
+                    <label for="manager-department">Department</label>
+                    <select id="manager-department">
+                        <option value="">Select a department</option>
+                    </select>
+                </div>
 
-                <button type="submit">Update status</button>
+                <form id="status-form" class="inline-form">
+                    <div>
+                        <label for="status-request-id">Request ID</label>
+                        <input id="status-request-id" type="number" min="1" required>
+                    </div>
+                    <div>
+                        <label for="status">New service request status</label>
+                        <select id="status" required>
+                            <option value="SUBMITTED">Submitted</option>
+                            <option value="IN_PROGRESS">In progress</option>
+                            <option value="RESOLVED">Resolved</option>
+                            <option value="CLOSED">Closed</option>
+                        </select>
+                    </div>
+                    <button type="submit">Update status</button>
+                </form>
+            </div>
+
+            <div id="department-manager-message" class="department-message"
+                 role="status" aria-live="polite"></div>
+
+            <h3>Assigned Service Requests</h3>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Request ID</th>
+                            <th>Issue</th>
+                            <th>Description</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="manager-requests-table-body">
+                        <tr><td colspan="4">Select a department to view service requests.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3>Assign a Task</h3>
+            <form id="assign-task-form" class="task-form">
+                <div>
+                    <label for="manager-request">Service request</label>
+                    <select id="manager-request">
+                        <option value="">Select a service request</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="manager-worker">Worker</label>
+                    <select id="manager-worker">
+                        <option value="">Select a worker</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="task-description">Task description</label>
+                    <textarea id="task-description" rows="3" required></textarea>
+                </div>
+                <button type="submit">Assign Task</button>
             </form>
+
+            <h3>Department Tasks</h3>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Task ID</th>
+                            <th>Request ID</th>
+                            <th>Worker</th>
+                            <th>Description</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="department-tasks-table-body">
+                        <tr><td colspan="5">Select a department to view tasks.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>Worker Task View</h2>
+            <p>Select a department and worker to view and update assigned tasks.</p>
+
+            <div class="worker-selection">
+                <div>
+                    <label for="worker-department">Department</label>
+                    <select id="worker-department">
+                        <option value="">Select a department</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="worker-selection">Worker</label>
+                    <select id="worker-selection">
+                        <option value="">Select a worker</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="worker-message" class="department-message"
+                 role="status" aria-live="polite"></div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Task ID</th>
+                            <th>Service Request ID</th>
+                            <th>Description</th>
+                            <th>Current Status</th>
+                            <th>Update Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="worker-tasks-table-body">
+                        <tr><td colspan="5">Select a department and worker to view tasks.</td></tr>
+                    </tbody>
+                </table>
+            </div>
         </section>
     </main>
 

@@ -359,6 +359,73 @@ td button {
     margin: 0.3rem 0;
 }
 
+.department-tools,
+.worker-selection,
+.task-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    align-items: end;
+    gap: 0.75rem;
+}
+
+.department-tools label,
+.worker-selection label,
+.task-form label {
+    margin-top: 0;
+}
+
+.department-tools select,
+.department-tools input,
+.worker-selection select,
+.task-form select,
+.task-form textarea {
+    max-width: none;
+}
+
+.department-tools .inline-form {
+    align-items: end;
+}
+
+.department-tools .inline-form div {
+    min-width: 180px;
+}
+
+.task-form button {
+    width: fit-content;
+    margin-top: 0;
+}
+
+.department-message {
+    min-height: 1.5rem;
+    margin: 1rem 0;
+}
+
+.department-message.success {
+    color: #155724;
+}
+
+.department-message.error {
+    color: #721c24;
+}
+
+.worker-selection {
+    max-width: 800px;
+}
+
+.task-status-control {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.task-status-control select {
+    min-width: 150px;
+}
+
+.task-status-control button {
+    margin-top: 0;
+}
+
 @media (max-width: 650px) {
     .section-heading {
         display: block;
