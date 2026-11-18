@@ -41,4 +41,39 @@ public class SmartcityHubApplication {
 		};
 	}
 
+	@Bean
+	CommandLineRunner loadDepartmentAndWorkerData(
+			DepartmentRepository departmentRepository,
+			WorkerRepository workerRepository) {
+		return args -> {
+			if (departmentRepository.count() == 0) {
+				departmentRepository.saveAll(java.util.List.of(
+						new Department("Public Works"),
+						new Department("Parks and Recreation"),
+						new Department("Water Services")));
+			}
+
+			if (workerRepository.count() == 0) {
+				createWorkers(departmentRepository, workerRepository,
+						"Public Works", "Alex Morgan", "Jamie Chen");
+				createWorkers(departmentRepository, workerRepository,
+						"Parks and Recreation", "Taylor Brooks", "Jordan Lee");
+				createWorkers(departmentRepository, workerRepository,
+						"Water Services", "Casey Rivera", "Morgan Patel");
+			}
+		};
+	}
+
+	private void createWorkers(
+			DepartmentRepository departmentRepository,
+			WorkerRepository workerRepository,
+			String departmentName,
+			String firstWorkerName,
+			String secondWorkerName) {
+		departmentRepository.findByDepartmentName(departmentName).ifPresent(department -> {
+			workerRepository.save(new Worker(firstWorkerName, department.getDepartmentId()));
+			workerRepository.save(new Worker(secondWorkerName, department.getDepartmentId()));
+		});
+	}
+
 }
