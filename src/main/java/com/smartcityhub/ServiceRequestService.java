@@ -1,6 +1,8 @@
 package com.smartcityhub;
 
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -12,6 +14,7 @@ public class ServiceRequestService {
     private static final String DEFAULT_STATUS = "SUBMITTED";
 
     private final ServiceRequestRepository repository;
+    private final Map<String, Citizen> citizens = new ConcurrentHashMap<>();
 
     public ServiceRequestService(ServiceRequestRepository repository) {
         this.repository = repository;
@@ -42,7 +45,17 @@ public class ServiceRequestService {
 
     public ServiceRequest updateStatus(Long requestId, String status) {
         ServiceRequest request = getRequestById(requestId);
-        request.setStatus(status);
+        if (request.getCitizenId() != null) {
+            Citizen citizen = citizens.computeIfAbsent(
+                    request.getCitizenId(), Citizen::new);
+            request.attach(citizen);
+        }
+        request.updateStatus(status);
         return repository.save(request);
+    }
+
+    public List<String> getNotifications(String citizenId) {
+        Citizen citizen = citizens.get(citizenId);
+        return citizen == null ? List.of() : citizen.getNotifications();
     }
 }

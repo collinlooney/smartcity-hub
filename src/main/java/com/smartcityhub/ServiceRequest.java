@@ -1,12 +1,17 @@
 package com.smartcityhub;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Transient;
 
 @Entity
-public class ServiceRequest {
+public class ServiceRequest implements Subject {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -17,6 +22,9 @@ public class ServiceRequest {
     private String description;
     private String status;
     private String assignedDepartment;
+
+    @Transient
+    private final List<Observer> observers = new ArrayList<>();
 
     public ServiceRequest() {
     }
@@ -61,11 +69,41 @@ public class ServiceRequest {
         this.status = status;
     }
 
+    public void updateStatus(String newStatus) {
+        if (Objects.equals(status, newStatus)) {
+            return;
+        }
+
+        status = newStatus;
+        notifyObservers();
+    }
+
     public String getAssignedDepartment() {
         return assignedDepartment;
     }
 
     public void setAssignedDepartment(String assignedDepartment) {
         this.assignedDepartment = assignedDepartment;
+    }
+
+    @Override
+    public void attach(Observer observer) {
+        if (observer != null && !observers.contains(observer)) {
+            observers.add(observer);
+        }
+    }
+
+    @Override
+    public void detach(Observer observer) {
+        observers.remove(observer);
+    }
+
+    @Override
+    public void notifyObservers() {
+        String message = String.format(
+                "Service request %d status changed to %s.", requestId, status);
+        for (Observer observer : List.copyOf(observers)) {
+            observer.update(message);
+        }
     }
 }
