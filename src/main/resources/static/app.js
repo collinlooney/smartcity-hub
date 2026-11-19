@@ -428,11 +428,55 @@ function eventCard(event) {
     registerButton.addEventListener("click", () => registerForEvent(event.eventId));
     card.appendChild(registerButton);
 
+    const reasonLabel = document.createElement("label");
+    reasonLabel.textContent = "Flag reason";
+    const reasonInput = document.createElement("input");
+    reasonInput.type = "text";
+    reasonInput.placeholder = "Describe the issue";
+
+    const flagButton = document.createElement("button");
+    flagButton.type = "button";
+    flagButton.className = "secondary-button";
+    flagButton.textContent = "Flag Content";
+    flagButton.addEventListener("click", async () => {
+        await flagEventContent(event.eventId, reasonInput.value);
+    });
+
+    card.append(reasonLabel, reasonInput, flagButton);
     return card;
 }
 
 function citizenIdValue() {
     return document.querySelector("#event-citizen-id").value.trim();
+}
+
+async function flagEventContent(eventId, reason) {
+    const citizenId = citizenIdValue();
+    if (!citizenId) {
+        showMessage("Enter your Citizen ID before flagging an event.", "error");
+        return;
+    }
+    if (!reason || !reason.trim()) {
+        showMessage("Enter a reason before flagging the event.", "error");
+        return;
+    }
+
+    try {
+        await sendRequest("/api/content-flags", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                contentType: "EVENT",
+                contentId: eventId,
+                citizenId,
+                reason: reason.trim()
+            })
+        });
+        showMessage("Event content has been flagged for review.", "success");
+        await loadOpenFlags();
+    } catch (error) {
+        showMessage(error.message, "error");
+    }
 }
 
 async function registerForEvent(eventId) {
@@ -1201,3 +1245,393 @@ document.querySelector("#refresh-department-report").addEventListener("click", l
 
 refreshOverviewAnalytics();
 loadEventEngagement();
+
+let editingAnnouncementId = null;
+let loadedAnnouncements = [];
+
+function formatLocalDate(dateValue) {
+    if (!dateValue) {
+        return "Unavailable";
+    }
+    return String(dateValue);
+}
+
+async function loadAnnouncements() {
+    const list = document.querySelector("#announcements-list");
+    const message = document.querySelector("#announcements-message");
+    list.replaceChildren();
+    message.textContent = "Loading announcements...";
+
+    try {
+        const announcements = await sendRequest("/api/announcements", {method: "GET"});
+        loadedAnnouncements = announcements;
+        message.textContent = "";
+
+        if (announcements.length === 0) {
+            message.textContent = "No community announcements.";
+            return;
+        }
+
+        announcements.forEach((announcement) => {
+            list.appendChild(citizenAnnouncementCard(announcement));
+        });
+    } catch (error) {
+        message.textContent = "Unable to load community announcements.";
+        showMessage(error.message, "error");
+    }
+}
+
+function citizenAnnouncementCard(announcement) {
+    const card = document.createElement("article");
+    card.className = "announcement-card";
+
+    const title = document.createElement("h3");
+    title.textContent = String(announcement.title);
+    card.appendChild(title);
+
+    const message = document.createElement("p");
+    message.textContent = String(announcement.message);
+    card.appendChild(message);
+
+    const date = document.createElement("p");
+    const dateLabel = document.createElement("strong");
+    dateLabel.textContent = "Date Posted: ";
+    date.append(dateLabel, document.createTextNode(formatLocalDate(announcement.datePosted)));
+    card.appendChild(date);
+
+    const citizenLabel = document.createElement("label");
+    citizenLabel.textContent = "Citizen ID";
+    const citizenInput = document.createElement("input");
+    citizenInput.type = "text";
+    citizenInput.placeholder = "Example: C001";
+
+    const reasonLabel = document.createElement("label");
+    reasonLabel.textContent = "Flag reason";
+    const reasonInput = document.createElement("input");
+    reasonInput.type = "text";
+    reasonInput.placeholder = "Describe the issue";
+
+    const flagButton = document.createElement("button");
+    flagButton.type = "button";
+    flagButton.className = "secondary-button";
+    flagButton.textContent = "Flag Content";
+    flagButton.addEventListener("click", async () => {
+        await flagAnnouncementContent(
+            announcement.announcementId,
+            citizenInput.value,
+            reasonInput.value
+        );
+    });
+
+    card.append(citizenLabel, citizenInput, reasonLabel, reasonInput, flagButton);
+    return card;
+}
+
+async function flagAnnouncementContent(announcementId, citizenId, reason) {
+    const normalizedCitizenId = citizenId.trim();
+    const normalizedReason = reason.trim();
+
+    if (!normalizedCitizenId) {
+        showMessage("Enter a Citizen ID before flagging an announcement.", "error");
+        return;
+    }
+    if (!normalizedReason) {
+        showMessage("Enter a reason before flagging the announcement.", "error");
+        return;
+    }
+
+    try {
+        await sendRequest("/api/content-flags", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                contentType: "ANNOUNCEMENT",
+                contentId: announcementId,
+                citizenId: normalizedCitizenId,
+                reason: normalizedReason
+            })
+        });
+        showMessage("Announcement has been flagged for review.", "success");
+        await loadOpenFlags();
+    } catch (error) {
+        showMessage(error.message, "error");
+    }
+}
+
+function showAdminAnnouncementsMessage(message) {
+    document.querySelector("#admin-announcements-message").textContent = message;
+}
+
+async function loadAdminAnnouncements() {
+    const tableBody = document.querySelector("#admin-announcements-table-body");
+    showAdminAnnouncementsTableMessage("Loading announcements...");
+
+    try {
+        const announcements = await sendRequest("/api/announcements", {method: "GET"});
+        loadedAnnouncements = announcements;
+        tableBody.replaceChildren();
+        showAdminAnnouncementsMessage("");
+
+        if (announcements.length === 0) {
+            showAdminAnnouncementsTableMessage("No community announcements.");
+            return;
+        }
+
+        announcements.forEach((announcement) => {
+            tableBody.appendChild(adminAnnouncementRow(announcement));
+        });
+    } catch (error) {
+        showAdminAnnouncementsTableMessage("Unable to load announcements.");
+        showAdminAnnouncementsMessage(error.message);
+        showMessage(error.message, "error");
+    }
+}
+
+function showAdminAnnouncementsTableMessage(message) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 5;
+    cell.textContent = message;
+    row.appendChild(cell);
+    document.querySelector("#admin-announcements-table-body").replaceChildren(row);
+}
+
+function adminAnnouncementRow(announcement) {
+    const row = document.createElement("tr");
+    [
+        announcement.announcementId,
+        announcement.title,
+        announcement.message,
+        formatLocalDate(announcement.datePosted)
+    ].forEach((value) => {
+        const cell = document.createElement("td");
+        cell.textContent = String(value);
+        row.appendChild(cell);
+    });
+
+    const actionsCell = document.createElement("td");
+    const actions = document.createElement("div");
+    actions.className = "admin-announcement-actions";
+
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.textContent = "Edit";
+    editButton.addEventListener("click", () => beginEditAnnouncement(announcement));
+
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "secondary-button";
+    deleteButton.textContent = "Delete";
+    deleteButton.addEventListener("click", () => deleteAnnouncement(announcement.announcementId));
+
+    actions.append(editButton, deleteButton);
+    actionsCell.appendChild(actions);
+    row.appendChild(actionsCell);
+    return row;
+}
+
+function resetAnnouncementForm() {
+    document.querySelector("#admin-announcement-form").reset();
+    document.querySelector("#announcement-form-heading").textContent = "Create Announcement";
+    document.querySelector("#save-announcement").textContent = "Create Announcement";
+    document.querySelector("#cancel-announcement-edit").hidden = true;
+    editingAnnouncementId = null;
+}
+
+function beginEditAnnouncement(announcement) {
+    const form = document.querySelector("#admin-announcement-form");
+    form.elements.title.value = announcement.title;
+    form.elements.message.value = announcement.message;
+    document.querySelector("#announcement-form-heading").textContent = "Edit Announcement";
+    document.querySelector("#save-announcement").textContent = "Save Changes";
+    document.querySelector("#cancel-announcement-edit").hidden = false;
+    editingAnnouncementId = announcement.announcementId;
+    form.scrollIntoView({behavior: "smooth", block: "start"});
+}
+
+async function saveAnnouncement(event) {
+    event.preventDefault();
+    const form = event.target;
+    const title = form.elements.title.value.trim();
+    const message = form.elements.message.value.trim();
+
+    if (!title || !message) {
+        showAdminAnnouncementsMessage("Enter both a title and message.");
+        showMessage("Enter both a title and message.", "error");
+        return;
+    }
+
+    const url = editingAnnouncementId === null
+        ? "/api/announcements"
+        : `/api/announcements/${editingAnnouncementId}`;
+    const method = editingAnnouncementId === null ? "POST" : "PUT";
+
+    try {
+        await sendRequest(url, {
+            method,
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({title, message})
+        });
+        showMessage(
+            editingAnnouncementId === null
+                ? "Announcement created."
+                : "Announcement updated.",
+            "success"
+        );
+        resetAnnouncementForm();
+        await loadAdminAnnouncements();
+        await loadAnnouncements();
+    } catch (error) {
+        showAdminAnnouncementsMessage(error.message);
+        showMessage(error.message, "error");
+    }
+}
+
+async function deleteAnnouncement(announcementId) {
+    if (!window.confirm("Are you sure you want to delete this announcement?")) {
+        return;
+    }
+
+    try {
+        await sendRequest(`/api/announcements/${announcementId}`, {method: "DELETE"});
+        showMessage("Announcement deleted.", "success");
+        if (editingAnnouncementId === announcementId) {
+            resetAnnouncementForm();
+        }
+        await loadAdminAnnouncements();
+        await loadAnnouncements();
+        await loadOpenFlags();
+    } catch (error) {
+        showAdminAnnouncementsMessage(error.message);
+        showMessage(error.message, "error");
+    }
+}
+
+async function loadOpenFlags() {
+    const tableBody = document.querySelector("#open-flags-table-body");
+    const message = document.querySelector("#open-flags-message");
+    message.textContent = "Loading open content flags...";
+    showOpenFlagsTableMessage("Loading...");
+
+    try {
+        const flags = await sendRequest(
+            "/api/content-flags?status=OPEN",
+            {method: "GET"}
+        );
+        tableBody.replaceChildren();
+        message.textContent = "";
+
+        if (flags.length === 0) {
+            message.textContent = "No open content flags.";
+            return;
+        }
+
+        for (const flag of flags) {
+            tableBody.appendChild(await openFlagRow(flag));
+        }
+    } catch (error) {
+        showOpenFlagsTableMessage("Unable to load open content flags.");
+        message.textContent = error.message;
+        showMessage(error.message, "error");
+    }
+}
+
+function showOpenFlagsTableMessage(value) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 8;
+    cell.textContent = value;
+    row.appendChild(cell);
+    document.querySelector("#open-flags-table-body").replaceChildren(row);
+}
+
+async function openFlagRow(flag) {
+    const row = document.createElement("tr");
+    let contentLabel = `${flag.contentType} (ID ${flag.contentId})`;
+
+    if (flag.contentType === "ANNOUNCEMENT") {
+        const announcement = loadedAnnouncements.find(
+            (item) => item.announcementId === flag.contentId
+        );
+        if (announcement) {
+            contentLabel = `Announcement: ${announcement.title}`;
+        }
+    } else if (flag.contentType === "EVENT") {
+        try {
+            const event = await sendRequest(`/api/events/${flag.contentId}`, {method: "GET"});
+            contentLabel = `Event: ${event.eventName}`;
+        } catch (error) {
+            contentLabel = "Event: unavailable";
+        }
+    }
+
+    [
+        flag.flagId,
+        contentLabel,
+        flag.contentId,
+        flag.citizenId,
+        flag.reason,
+        formatLocalDate(flag.dateFlagged),
+        flag.status
+    ].forEach((value) => {
+        const cell = document.createElement("td");
+        cell.textContent = String(value);
+        row.appendChild(cell);
+    });
+
+    const actionsCell = document.createElement("td");
+    const actions = document.createElement("div");
+    actions.className = "flag-actions";
+
+    const resolveButton = document.createElement("button");
+    resolveButton.type = "button";
+    resolveButton.textContent = "Resolve";
+    resolveButton.addEventListener("click", async () => {
+        await updateFlagStatus(flag.flagId, "RESOLVED");
+    });
+
+    const dismissButton = document.createElement("button");
+    dismissButton.type = "button";
+    dismissButton.className = "secondary-button";
+    dismissButton.textContent = "Dismiss";
+    dismissButton.addEventListener("click", async () => {
+        await updateFlagStatus(flag.flagId, "DISMISSED");
+    });
+
+    actions.append(resolveButton, dismissButton);
+    actionsCell.appendChild(actions);
+    row.appendChild(actionsCell);
+    return row;
+}
+
+async function updateFlagStatus(flagId, status) {
+    const confirmationMessage = status === "RESOLVED"
+        ? "Mark this flag as resolved? Use this after the reported content has been addressed."
+        : "Dismiss this flag? Use this when no action on the reported content is necessary.";
+
+    if (!window.confirm(confirmationMessage)) {
+        return;
+    }
+
+    try {
+        await sendRequest(
+            `/api/content-flags/${flagId}/status?status=${encodeURIComponent(status)}`,
+            {method: "PUT"}
+        );
+        const action = status === "RESOLVED" ? "resolved" : "dismissed";
+        showMessage(`Flag ${flagId} ${action}.`, "success");
+        await loadOpenFlags();
+    } catch (error) {
+        showMessage(error.message, "error");
+    }
+}
+
+document.querySelector("#refresh-announcements").addEventListener("click", loadAnnouncements);
+document.querySelector("#refresh-admin-announcements").addEventListener("click", loadAdminAnnouncements);
+document.querySelector("#refresh-open-flags").addEventListener("click", loadOpenFlags);
+document.querySelector("#admin-announcement-form").addEventListener("submit", saveAnnouncement);
+document.querySelector("#cancel-announcement-edit").addEventListener("click", resetAnnouncementForm);
+
+loadAnnouncements();
+loadAdminAnnouncements();
+loadOpenFlags();
