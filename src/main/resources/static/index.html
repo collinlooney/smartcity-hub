@@ -42,11 +42,11 @@
             <div id="tracked-request" class="request-details"></div>
 
             <h3>Service Request Notifications</h3>
-            <form id="notifications-form" class="inline-form">
+            <div id="notifications-controls" class="inline-form">
                 <label for="notifications-citizen-id">Citizen ID</label>
                 <input id="notifications-citizen-id" type="text" required>
-                <button type="submit">View Notifications</button>
-            </form>
+                <button id="view-notifications" type="button">View Notifications</button>
+            </div>
             <div id="notifications-message" class="events-message"
                  role="status" aria-live="polite"></div>
             <ul id="notifications-list" class="notifications-list"></ul>

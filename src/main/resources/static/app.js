@@ -98,9 +98,27 @@ document.querySelector("#track-request-form").addEventListener("submit", async (
     }
 });
 
-document.querySelector("#notifications-form").addEventListener("submit", async (event) => {
-    event.preventDefault();
+const viewNotificationsButton = document.querySelector("#view-notifications");
 
+function formatServiceRequestNotification(notification) {
+    if (typeof notification !== "string") {
+        return notification;
+    }
+
+    const match = /^Service request (\d+) status changed to ([A-Z][A-Z0-9_]*)\.$/
+        .exec(notification);
+    if (!match) {
+        return notification;
+    }
+
+    const status = match[2]
+        .split("_")
+        .map((word) => `${word.charAt(0)}${word.slice(1).toLowerCase()}`)
+        .join(" ");
+    return `Service Request ${match[1]}: Status is now "${status}"`;
+}
+
+viewNotificationsButton.addEventListener("click", async () => {
     const citizenId = document.querySelector("#notifications-citizen-id").value.trim();
     const notificationsList = document.querySelector("#notifications-list");
     const notificationsMessage = document.querySelector("#notifications-message");
@@ -129,7 +147,7 @@ document.querySelector("#notifications-form").addEventListener("submit", async (
 
         notifications.forEach((notification) => {
             const item = document.createElement("li");
-            item.textContent = notification;
+            item.textContent = formatServiceRequestNotification(notification);
             notificationsList.appendChild(item);
         });
     } catch (error) {
