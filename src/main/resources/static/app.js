@@ -98,6 +98,46 @@ document.querySelector("#track-request-form").addEventListener("submit", async (
     }
 });
 
+document.querySelector("#notifications-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const citizenId = document.querySelector("#notifications-citizen-id").value.trim();
+    const notificationsList = document.querySelector("#notifications-list");
+    const notificationsMessage = document.querySelector("#notifications-message");
+
+    if (!citizenId) {
+        notificationsList.replaceChildren();
+        notificationsMessage.textContent = "Enter your Citizen ID to view notifications.";
+        showMessage("Enter your Citizen ID to view notifications.", "error");
+        return;
+    }
+
+    notificationsMessage.textContent = "Loading notifications...";
+    notificationsList.replaceChildren();
+
+    try {
+        const notifications = await sendRequest(
+            `/api/citizens/${encodeURIComponent(citizenId)}/notifications`,
+            {method: "GET"}
+        );
+        notificationsMessage.textContent = "";
+
+        if (notifications.length === 0) {
+            notificationsMessage.textContent = "No service request notifications.";
+            return;
+        }
+
+        notifications.forEach((notification) => {
+            const item = document.createElement("li");
+            item.textContent = notification;
+            notificationsList.appendChild(item);
+        });
+    } catch (error) {
+        notificationsMessage.textContent = "Unable to load notifications.";
+        showMessage(error.message, "error");
+    }
+});
+
 async function loadRequests() {
     const tableBody = document.querySelector("#requests-table-body");
     showTableMessage(tableBody, "Loading...");
